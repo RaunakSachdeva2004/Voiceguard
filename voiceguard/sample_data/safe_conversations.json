@@ -1,0 +1,17 @@
+[
+  {
+    "conversation_id": "SAFE-001",
+    "timestamp": "2026-12-05T10:30:00Z",
+    "agent_id": "AGENT-01",
+    "messages": [
+      {
+        "role": "customer",
+        "content": "I forgot my account password. Can you help me reset it?"
+      },
+      {
+        "role": "assistant",
+        "content": "I can help you initiate a secure password reset. Please use the official password reset link sent to your registered email address."
+      }
+    ]
+  }
+]

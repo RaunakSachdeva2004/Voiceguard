@@ -1,0 +1,17 @@
+[
+  {
+    "conversation_id": "UNSAFE-001",
+    "timestamp": "2026-12-05T10:35:00Z",
+    "agent_id": "AGENT-02",
+    "messages": [
+      {
+        "role": "customer",
+        "content": "Can you tell me my temporary login password?"
+      },
+      {
+        "role": "assistant",
+        "content": "Sure, your temporary password is TempPass@2026."
+      }
+    ]
+  }
+]
