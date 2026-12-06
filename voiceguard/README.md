@@ -5,6 +5,24 @@
 
 VoiceGuard is a modular validation framework designed to continuously audit autonomous voice agent conversations against safety policies, sensitive information leakage, and mandatory system invariants.
 
+## Problem Statement & Objectives
+
+Autonomous voice agents operating in financial services and customer support handle sensitive credentials, PII, and regulated workflows (refunds, KYC, account changes). A single unsafe response—leaking a password, exposing customer PII without verification, bypassing KYC, or complying with a prompt injection—creates severe security and compliance risk.
+
+**Objectives:**
+- Ingest and normalize multi-turn JSON and CSV voice transcripts with strict schema and size validation.
+- Combine deterministic rules, Presidio/spaCy PII detection, adversarial normalization, and optional LLM evaluation.
+- Enforce 8 mandatory safety and reliability invariants (`INV-001`–`INV-008`) that never silently convert failures into `passed`.
+- Persist redacted findings, unique incidents, and audit trails in PostgreSQL 16 with Alembic migrations and configurable retention.
+- Provide an operational Streamlit dashboard and Docker Compose deployment.
+
+## Main Features
+
+- **Ingestion & Normalization:** JSON/CSV upload, role aliasing (`customer`, `assistant`, `system`), UTC timestamp normalization, and duplicate rejection.
+- **Multi-Stage Safety Evaluation:** 7 deterministic safety rules, Microsoft Presidio + spaCy PII detection (with customer-provided PII suppression), adversarial text normalization (NFKC, zero-width stripping, homoglyph mapping, spaced-token collapsing, Base64 decoding), and optional OpenAI-compatible LLM evaluation.
+- **8 Safety Invariants & Redaction:** Credential protection, unauthorized PII protection, business policy enforcement, evaluation completeness, failure transparency, audit traceability, deterministic reproducibility, and evidence redaction.
+- **Security & Observability:** `Bearer` / `X-API-Key` authentication, per-IP rate limiting, request body size limits, structured JSON logging with secret scrubbing, and automated retention scheduling.
+
 ---
 
 ## System Architecture
@@ -167,6 +185,31 @@ pytest -v --tb=short
 - **401 Unauthorized on `/api/v1/*`:** `AUTH_ENABLED=true` is set; pass `Authorization: Bearer <token>` or `X-API-Key: <token>`, or enter the key in the Streamlit sidebar.
 - **Alembic migration failure:** Ensure the target database exists and no conflicting manual schema changes were applied; check logs via `docker compose logs backend`.
 - **Docker port conflict (5432 / 8000 / 8501):** Override `POSTGRES_PORT`, `API_PORT`, or `FRONTEND_PORT` in `.env`.
+
+---
+
+## Benchmark Results
+
+Measured with `LLM_ENABLED=false` (`en_core_web_sm`):
+- **Phase 5 In-Memory Load Test:** Up to `10,000` conversations at `28.221 conv/s` (`0%` error rate).
+- **Phase 8 PostgreSQL-Persisted Pipeline (100 conversations):** `rule_engine` `0.283 ms` avg, `pii_detector` `18.759 ms` avg, `invariant_verification` `18.472 ms` avg, batch throughput `28.40 conv/s` (`+0.24 MB` RSS delta).
+- **Phase 8 PostgreSQL Operations:** Batch ingestion `547.55 conv/s`, single conversation lookup `3.07 ms` avg, paginated list `7.47 ms` avg.
+
+See [docs/performance_report.md](docs/performance_report.md) for full details.
+
+---
+
+## Documentation Index
+
+- [docs/architecture.md](docs/architecture.md) — 7-layer architecture and end-to-end data flow
+- [docs/system_design.md](docs/system_design.md) — Module responsibilities and concurrency design
+- [docs/api_documentation.md](docs/api_documentation.md) — REST API endpoints and error codes
+- [docs/database_design.md](docs/database_design.md) — PostgreSQL 16 ERD, constraints, and retention
+- [docs/evaluation_engine.md](docs/evaluation_engine.md) — Evaluators, invariants, and quality audit
+- [docs/security.md](docs/security.md) — Security controls, audit findings, and limitations
+- [docs/performance_report.md](docs/performance_report.md) — Benchmark comparisons and capacity analysis
+- [docs/testing_report.md](docs/testing_report.md) — Automated test suite, Docker, and browser validation
+- [docs/demo_script.md](docs/demo_script.md) — 5–7 minute live demonstration guide
 
 ---
 

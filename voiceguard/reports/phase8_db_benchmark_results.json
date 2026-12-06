@@ -1,0 +1,59 @@
+{
+  "timestamp_utc": "2026-12-06T12:01:55.010474+00:00",
+  "count": 100,
+  "batch_ingestion": {
+    "total_ms": 182.632,
+    "throughput_conv_per_sec": 547.55
+  },
+  "single_insertion_latency": {
+    "count": 10,
+    "avg_ms": 8.249,
+    "min_ms": 7.38,
+    "p50_ms": 8.149,
+    "p95_ms": 9.267,
+    "p99_ms": 9.646,
+    "max_ms": 9.741
+  },
+  "retrieval_latency": {
+    "count": 100,
+    "avg_ms": 3.068,
+    "min_ms": 2.489,
+    "p50_ms": 2.932,
+    "p95_ms": 3.709,
+    "p99_ms": 4.623,
+    "max_ms": 5.573
+  },
+  "evaluation_with_persistence_latency": {
+    "count": 50,
+    "avg_ms": 103.831,
+    "min_ms": 72.292,
+    "p50_ms": 85.276,
+    "p95_ms": 147.072,
+    "p99_ms": 233.079,
+    "max_ms": 252.827
+  },
+  "historical_paginated_list_latency": {
+    "count": 5,
+    "avg_ms": 7.468,
+    "min_ms": 5.665,
+    "p50_ms": 6.793,
+    "p95_ms": 11.088,
+    "p99_ms": 11.911,
+    "max_ms": 12.116
+  },
+  "evaluation_lookup_latency": {
+    "count": 20,
+    "avg_ms": 15.055,
+    "min_ms": 12.417,
+    "p50_ms": 13.537,
+    "p95_ms": 15.942,
+    "p99_ms": 38.005,
+    "max_ms": 43.52
+  },
+  "memory": {
+    "rss_before_mb": 724.63,
+    "rss_after_mb": 739.44,
+    "rss_delta_mb": 14.81,
+    "peak_traced_mb": 7.89
+  }
+}

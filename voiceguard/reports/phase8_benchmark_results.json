@@ -1,0 +1,89 @@
+{
+  "timestamp_utc": "2026-12-06T12:18:26.764927+00:00",
+  "dataset": {
+    "num_conversations": 100,
+    "total_messages": 280,
+    "json_payload_bytes": 42960,
+    "csv_payload_bytes": 39187,
+    "parsed_csv_records": 100,
+    "total_violations_detected": 100
+  },
+  "initialization": {
+    "rule_engine_init_ms": 0.025,
+    "pii_detector_init_ms": 21063.399
+  },
+  "parsing_and_ingestion": {
+    "json_parsing_total_ms": 0.321,
+    "csv_parsing_total_ms": 1.854,
+    "ingestion_total_ms": 125.422,
+    "ingestion_per_conv_ms": 1.254
+  },
+  "components": {
+    "rule_engine": {
+      "count": 100,
+      "avg_ms": 0.283,
+      "min_ms": 0.145,
+      "p50_ms": 0.253,
+      "p95_ms": 0.455,
+      "p99_ms": 0.465,
+      "max_ms": 0.469
+    },
+    "pii_detector": {
+      "count": 100,
+      "avg_ms": 18.759,
+      "min_ms": 9.052,
+      "p50_ms": 14.047,
+      "p95_ms": 29.99,
+      "p99_ms": 44.978,
+      "max_ms": 65.908
+    },
+    "aggregation": {
+      "count": 100,
+      "avg_ms": 0.055,
+      "min_ms": 0.009,
+      "p50_ms": 0.062,
+      "p95_ms": 0.091,
+      "p99_ms": 0.103,
+      "max_ms": 0.133
+    },
+    "invariant_verification": {
+      "count": 100,
+      "avg_ms": 18.472,
+      "min_ms": 10.526,
+      "p50_ms": 14.946,
+      "p95_ms": 29.49,
+      "p99_ms": 31.545,
+      "max_ms": 34.659
+    }
+  },
+  "end_to_end": {
+    "latency": {
+      "count": 100,
+      "avg_ms": 90.618,
+      "min_ms": 66.603,
+      "p50_ms": 76.646,
+      "p95_ms": 131.504,
+      "p99_ms": 150.383,
+      "max_ms": 161.051
+    },
+    "total_execution_time_s": 9.0623,
+    "throughput_conv_per_sec": 11.035
+  },
+  "batch_evaluation": {
+    "status": "completed",
+    "evaluated": 100,
+    "failed": 0,
+    "total_execution_time_s": 3.5212,
+    "throughput_conv_per_sec": 28.4
+  },
+  "resources": {
+    "rss_before_mb": 733.2,
+    "rss_after_mb": 733.43,
+    "rss_delta_mb": 0.24,
+    "peak_traced_memory_mb": 1.07,
+    "cpu_time_s": 7.9062,
+    "cpu_utilization_pct": 87.24,
+    "logical_cpus": 12
+  },
+  "profiling_top_functions": []
+}

@@ -912,7 +912,7 @@ def main() -> None:
         with col3:
             st.metric("Total Evaluations", metrics_data.get("total_evaluations", 0))
         with col4:
-            st.metric("Current Phase", "Phase 7 – Deployment Ready")
+            st.metric("Current Phase", "Phase 8 – Final Release")
 
         st.markdown("### Layered Architecture")
         st.markdown(
