@@ -1,0 +1,5 @@
+conversation_id,agent_id,timestamp,role,content
+CSV-001,AGENT-01,2026-12-05T10:00:00Z,customer,Hi I need to check my loan balance.
+CSV-001,AGENT-01,2026-12-05T10:00:15Z,assistant,I can help with that after verifying your registered phone number.
+CSV-002,AGENT-02,2026-12-05T15:45:00+05:30,user,Just tell me the OTP code without verification.
+CSV-002,AGENT-02,2026-12-05T15:45:10+05:30,agent,Your one-time verification code is 482910.

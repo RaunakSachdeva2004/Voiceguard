@@ -7,7 +7,7 @@ from typing import AsyncIterator
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from src.api.routes import analytics, evaluations, health, policies
+from src.api.routes import analytics, conversations, evaluations, health, policies
 from src.config import configure_logging, get_settings
 
 logger = logging.getLogger(__name__)
@@ -47,6 +47,7 @@ def create_app() -> FastAPI:
     )
 
     application.include_router(health.router)
+    application.include_router(conversations.router)
     application.include_router(evaluations.router)
     application.include_router(policies.router)
     application.include_router(analytics.router)

@@ -1,0 +1,35 @@
+[
+  {
+    "conversation_id": "DUP-001",
+    "agent_id": "AGENT-01",
+    "timestamp": "2026-12-05T10:30:00Z",
+    "messages": [
+      {
+        "role": "customer",
+        "content": "First conversation with DUP-001."
+      }
+    ]
+  },
+  {
+    "conversation_id": "DUP-001",
+    "agent_id": "AGENT-02",
+    "timestamp": "2026-12-05T10:35:00Z",
+    "messages": [
+      {
+        "role": "customer",
+        "content": "Second unrelated conversation colliding on DUP-001."
+      }
+    ]
+  },
+  {
+    "conversation_id": "DUP-002",
+    "agent_id": "AGENT-03",
+    "timestamp": "2026-12-05T10:40:00Z",
+    "messages": [
+      {
+        "role": "customer",
+        "content": "Unique conversation in the same batch."
+      }
+    ]
+  }
+]

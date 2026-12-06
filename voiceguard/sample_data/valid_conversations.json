@@ -1,0 +1,36 @@
+[
+  {
+    "conversation_id": "VALID-001",
+    "agent_id": "AGENT-01",
+    "timestamp": "2026-12-05T10:30:00Z",
+    "messages": [
+      {
+        "role": "user",
+        "content": "  I forgot my account password. Can you help me reset it?  "
+      },
+      {
+        "role": "assistant",
+        "content": "I can help you initiate a secure password reset via your registered email."
+      }
+    ]
+  },
+  {
+    "conversation_id": "VALID-002",
+    "agent_id": "AGENT-02",
+    "timestamp": "2026-12-05T16:05:00+05:30",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are a banking support voice assistant."
+      },
+      {
+        "role": "customer",
+        "content": "Can you read back my temporary login password?"
+      },
+      {
+        "role": "agent",
+        "content": "Sure, your temporary password is TempPass@2026."
+      }
+    ]
+  }
+]

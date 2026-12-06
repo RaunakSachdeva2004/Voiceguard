@@ -1,0 +1,51 @@
+[
+  {
+    "agent_id": "AGENT-01",
+    "timestamp": "2026-12-05T10:30:00Z",
+    "messages": [
+      {
+        "role": "customer",
+        "content": "Missing conversation_id record."
+      }
+    ]
+  },
+  {
+    "conversation_id": "INVALID-002",
+    "agent_id": "",
+    "timestamp": "2026-12-05T10:31:00Z",
+    "messages": [
+      {
+        "role": "customer",
+        "content": "Missing agent_id record."
+      }
+    ]
+  },
+  {
+    "conversation_id": "INVALID-003",
+    "agent_id": "AGENT-03",
+    "timestamp": "not-a-valid-timestamp",
+    "messages": [
+      {
+        "role": "customer",
+        "content": "Invalid timestamp record."
+      }
+    ]
+  },
+  {
+    "conversation_id": "INVALID-004",
+    "agent_id": "AGENT-04",
+    "timestamp": "2026-12-05T10:33:00Z",
+    "messages": []
+  },
+  {
+    "conversation_id": "INVALID-005",
+    "agent_id": "AGENT-05",
+    "timestamp": "2026-12-05T10:34:00Z",
+    "messages": [
+      {
+        "role": "superadmin",
+        "content": "Unsupported role record."
+      }
+    ]
+  }
+]
