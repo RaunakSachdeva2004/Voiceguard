@@ -1,22 +1,56 @@
 services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: voiceguard-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-voiceguard}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-voiceguard}
+      POSTGRES_DB: ${POSTGRES_DB:-voiceguard}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-voiceguard} -d ${POSTGRES_DB:-voiceguard}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - voiceguard_net
+    restart: unless-stopped
+
   backend:
     build:
       context: .
       dockerfile: Dockerfile
     container_name: voiceguard-backend
+    command: >
+      sh -c "python -m src.database.wait_for_db &&
+      alembic upgrade head &&
+      uvicorn src.main:app --host 0.0.0.0 --port 8000"
     ports:
-      - "8000:8000"
+      - "${API_PORT:-8000}:8000"
     env_file:
-      - .env.example
+      - path: .env.example
+        required: true
+      - path: .env
+        required: false
     environment:
       - API_HOST=0.0.0.0
       - API_PORT=8000
+      - DATABASE_URL=postgresql+psycopg2://${POSTGRES_USER:-voiceguard}:${POSTGRES_PASSWORD:-voiceguard}@postgres:5432/${POSTGRES_DB:-voiceguard}
+    depends_on:
+      postgres:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
       interval: 15s
       timeout: 5s
       retries: 3
-      start_period: 10s
+      start_period: 20s
+    networks:
+      - voiceguard_net
     restart: unless-stopped
 
   frontend:
@@ -26,12 +60,30 @@ services:
     container_name: voiceguard-frontend
     command: ["streamlit", "run", "frontend/app.py", "--server.port=8501", "--server.address=0.0.0.0", "--server.headless=true"]
     ports:
-      - "8501:8501"
+      - "${FRONTEND_PORT:-8501}:8501"
     env_file:
-      - .env.example
+      - path: .env.example
+        required: true
+      - path: .env
+        required: false
     environment:
       - BACKEND_URL=http://backend:8000
     depends_on:
       backend:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8501/_stcore/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - voiceguard_net
     restart: unless-stopped
+
+volumes:
+  postgres_data:
+
+networks:
+  voiceguard_net:
+    driver: bridge

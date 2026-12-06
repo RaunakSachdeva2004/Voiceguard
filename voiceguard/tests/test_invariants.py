@@ -361,7 +361,7 @@ async def test_invariant_api_endpoints_and_duplicate_evaluation_requests() -> No
         assert health_resp.status_code == 200
         health_data = health_resp.json()
         assert health_data["registered_invariants"] == 8
-        assert health_data["storage_mode"] == "in_memory"
+        assert health_data["storage_mode"] == "postgresql"
 
         verify_resp = await client.post(f"/api/v1/invariants/verify/{eval_id_1}")
         assert verify_resp.status_code == 200

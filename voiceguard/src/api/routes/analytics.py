@@ -7,9 +7,14 @@ from typing import Any
 from fastapi import APIRouter, Depends
 
 from src.api.routes.evaluations import get_evaluation_service
+from src.api.security import require_api_auth
 from src.services.evaluation_service import EvaluationService
 
-router = APIRouter(prefix="/api/v1/analytics", tags=["Analytics"])
+router = APIRouter(
+    prefix="/api/v1/analytics",
+    tags=["Analytics"],
+    dependencies=[Depends(require_api_auth)],
+)
 
 
 def _load_json_report(path: Path) -> dict[str, Any] | None:

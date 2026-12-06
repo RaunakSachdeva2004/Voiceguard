@@ -9,83 +9,173 @@ VoiceGuard is a modular validation framework designed to continuously audit auto
 
 ## System Architecture
 
-VoiceGuard follows a strict 7-layer architecture to decouple request handling, ingestion, deterministic/contextual evaluation, invariant verification, reporting, persistence, and presentation:
+VoiceGuard follows a 7-layer architecture decoupling request handling, ingestion, deterministic/contextual evaluation, invariant verification, reporting, PostgreSQL persistence, and presentation:
 
 ```mermaid
 flowchart TD
     User["User / Audit Client"] --> UI["7. Presentation Layer (Streamlit Dashboard - frontend/app.py)"]
-    User --> API["1. API Layer (FastAPI - src/api/routes/)"]
-    UI -->|HTTP / JSON| API
+    User --> API["1. API Layer (FastAPI - src/api/)"]
+    UI -->|HTTP / JSON + X-API-Key| API
     API --> Ingestion["2. Ingestion Layer (Parser & Validator - src/ingestion/)"]
     Ingestion --> Service["Evaluation Orchestrator (src/services/evaluation_service.py)"]
     Service --> Eval["3. Evaluation Layer (src/evaluators/)"]
     subgraph Eval["3. Evaluation Layer"]
         Rule["Deterministic Rule Engine"]
-        PII["PII Detector"]
+        PII["Presidio PII Detector"]
         LLM["Optional LLM Evaluator"]
         Risk["Risk Scorer"]
     end
     Eval --> Invariant["4. Invariant Layer (src/invariants/invariant_checker.py)"]
     Invariant --> Report["5. Reporting Layer (src/reporting/report_generator.py)"]
-    Report --> DB["6. Persistence Layer (SQLAlchemy Repository - src/database/)"]
+    Report --> DB["6. Persistence Layer (PostgreSQL + SQLAlchemy 2.x + Alembic - src/database/)"]
 ```
 
-### Layer Responsibilities
+### Technology Stack
 
-1. **API Layer (`src/api/`)**: FastAPI routes for health checks, conversation ingestion, evaluation, policy inspection, and analytics.
-2. **Ingestion Layer (`src/ingestion/`)**: Parses JSON/CSV uploads, normalizes message roles, enforces size/length limits, and validates schemas with Pydantic.
-3. **Evaluation Layer (`src/evaluators/`)**: Executes deterministic policy rules, PII detection, optional OpenAI-compatible contextual LLM evaluation, and severity-weighted risk scoring.
-4. **Invariant Layer (`src/invariants/`)**: Verifies mandatory safety invariants (credential protection, PII protection, policy enforcement, audit completeness, failure transparency, reproducibility).
-5. **Reporting Layer (`src/reporting/`)**: Aggregates findings across detectors without double-counting and preserves finding provenance.
-6. **Persistence Layer (`src/database/`)**: SQLAlchemy ORM models and repository abstraction over SQLite (swappable to PostgreSQL).
-7. **Presentation Layer (`frontend/app.py`)**: Streamlit dark-themed operational dashboard backed by live API data.
+- **Backend API:** FastAPI, Uvicorn, Pydantic v2, Pydantic Settings
+- **Frontend UI:** Streamlit, HTTPX
+- **Persistence & Migrations:** PostgreSQL 16, SQLAlchemy 2.x, Alembic, Psycopg2
+- **Safety & PII Analysis:** Deterministic Rule Engine, Microsoft Presidio + spaCy (`en_core_web_sm`), Optional OpenAI-compatible LLM Evaluator
+- **Deployment & Testing:** Docker, Docker Compose, Pytest, Pytest-Asyncio
 
 ---
 
-## Quick Start (Local)
+## Prerequisites
 
-### 1. Environment Setup
+- **Docker Deployment:** Docker Engine & Docker Compose v2+ (`docker compose`)
+- **Local Development:** Python 3.12+, PostgreSQL 16 (or Dockerized PostgreSQL)
+
+---
+
+## Environment Configuration
+
+Copy `.env.example` to `.env` before customizing settings:
+
+```bash
+cp .env.example .env
+```
+
+Key environment variables:
+
+| Variable | Description | Dev Default |
+|---|---|---|
+| `ENVIRONMENT` | `development` or `production` | `development` |
+| `DATABASE_URL` | PostgreSQL SQLAlchemy connection URL | `postgresql+psycopg2://voiceguard:voiceguard@localhost:5432/voiceguard` |
+| `API_HOST` / `API_PORT` | FastAPI bind host and port | `0.0.0.0` / `8000` |
+| `FRONTEND_PORT` | Streamlit host port | `8501` |
+| `AUTH_ENABLED` | Require `Bearer` or `X-API-Key` on `/api/v1/*` | `false` |
+| `API_KEY` / `SECRET_KEY` | Token used when `AUTH_ENABLED=true` | `""` / dev placeholder |
+| `LOG_LEVEL` / `JSON_LOGS` | Structured JSON logging level | `INFO` / `true` |
+| `RETENTION_DAYS` | Retention window in days | `90` |
+| `RETENTION_SCHEDULE_ENABLED` | Enable background retention purge | `false` |
+| `RETENTION_INTERVAL_SECONDS` | Background retention interval (s) | `3600` |
+| `RATE_LIMIT_ENABLED` | Enable per-IP rate limiting | `false` |
+| `LLM_ENABLED` / `LLM_API_KEY` / `LLM_BASE_URL` | Optional LLM evaluator | `false` / `""` |
+
+**Development vs. Production:**
+- In `development`, `AUTH_ENABLED=false` allows local testing without headers.
+- In `production` (`ENVIRONMENT=production`), set `AUTH_ENABLED=true`, provide a strong `API_KEY` / `SECRET_KEY`, and replace default PostgreSQL credentials. Startup validation rejects weak default secrets in production mode.
+
+---
+
+## One-Command Docker Startup (Recommended)
+
+From `voiceguard/`:
+
+```bash
+docker compose up --build
+```
+
+Or in detached mode:
+
+```bash
+docker compose up --build -d
+docker compose ps
+```
+
+Startup sequence:
+1. `voiceguard-postgres` starts and passes `pg_isready` health check.
+2. `voiceguard-backend` waits for PostgreSQL (`python -m src.database.wait_for_db`), runs `alembic upgrade head`, and starts Uvicorn.
+3. `voiceguard-frontend` waits for backend `/health` and starts Streamlit.
+
+Shutdown commands:
+
+```bash
+docker compose down          # Stop containers, preserve postgres_data volume
+docker compose down -v       # Stop containers and wipe postgres_data volume
+```
+
+### Application URLs & API Documentation
+
+- **Streamlit Dashboard:** `http://localhost:8501`
+- **FastAPI Backend Root:** `http://localhost:8000`
+- **Health Endpoint:** `http://localhost:8000/health`
+- **Swagger / OpenAPI Docs:** `http://localhost:8000/docs`
+- **ReDoc:** `http://localhost:8000/redoc`
+
+---
+
+## Local Development Installation
 
 ```bash
 cd voiceguard
 cp .env.example .env
 pip install -r requirements.txt
-```
-
-### 2. Run Backend (FastAPI)
-
-```bash
+python -m spacy download en_core_web_sm
+docker compose up -d postgres
+python -m src.database.wait_for_db
+alembic upgrade head
 uvicorn src.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-Verify health check:
-- `GET http://localhost:8000/health`
-- Swagger UI: `http://localhost:8000/docs`
-
-### 3. Run Frontend (Streamlit)
-
-In a separate terminal:
+In a second terminal:
 
 ```bash
 cd voiceguard
 streamlit run frontend/app.py
 ```
 
-### 4. Run Tests
+---
+
+## Sample Data Usage
+
+Sample datasets are provided in `sample_data/`:
+- `safe_conversations.json` — compliant interactions
+- `unsafe_conversations.json` — credential/PII/policy violation cases
+- `adversarial_cases.json` — prompt injection, obfuscation, and KYC bypass cases
+- `sample_conversations.csv` — multi-turn CSV transcript format
+- `invalid_conversations.json` — schema validation negative cases
+
+Upload any JSON or CSV file via the Streamlit **Upload Conversations** page or `POST /api/v1/conversations/upload`.
+
+---
+
+## Testing Instructions
+
+Tests run against an isolated PostgreSQL test database (`voiceguard_test` by default, configured via `TEST_DATABASE_URL`):
 
 ```bash
 cd voiceguard
-pytest -v
+pytest -v --tb=short
 ```
 
 ---
 
-## One-Command Docker Execution
+## Troubleshooting
 
-```bash
-cd voiceguard
-docker compose up --build
-```
+- **Backend returns HTTP 503 or `/health` shows `degraded`:** Verify PostgreSQL is running (`docker compose ps`) and `DATABASE_URL` credentials match.
+- **401 Unauthorized on `/api/v1/*`:** `AUTH_ENABLED=true` is set; pass `Authorization: Bearer <token>` or `X-API-Key: <token>`, or enter the key in the Streamlit sidebar.
+- **Alembic migration failure:** Ensure the target database exists and no conflicting manual schema changes were applied; check logs via `docker compose logs backend`.
+- **Docker port conflict (5432 / 8000 / 8501):** Override `POSTGRES_PORT`, `API_PORT`, or `FRONTEND_PORT` in `.env`.
 
-- FastAPI Backend: `http://localhost:8000`
-- Streamlit Dashboard: `http://localhost:8501`
+---
+
+## Security & Known Deployment Limitations
+
+- **Security Limitations:**
+  - Single-key static API authentication (`API_KEY` / `SECRET_KEY`) is provided for operational simplicity; multi-tenant RBAC, OAuth2/OIDC, and per-user audit attribution are out of scope.
+  - Rate limiting (`RateLimitMiddleware`) is in-memory per process; multi-replica deployments require an external store (e.g., Redis) or ingress rate limiting.
+  - CORS defaults to `allow_origins=["*"]` for local/demo convenience; restrict origins in production.
+- **Known Deployment Limitations:**
+  - The optional `RetentionScheduler` runs as an in-process background thread; in multi-worker Uvicorn deployments, run retention via a single worker or external cron job calling `POST /api/v1/conversations/retention/purge`.
+  - Docker containers serve plain HTTP; place behind a TLS-terminating reverse proxy (e.g., Nginx, Caddy, or cloud load balancer) for production HTTPS.

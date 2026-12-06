@@ -1,6 +1,8 @@
-"""VoiceGuard Streamlit Dashboard (Phase 1 Initial Application)."""
+"""VoiceGuard Streamlit Dashboard."""
 
+import json
 import os
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -14,6 +16,15 @@ except ImportError:
     pass
 
 BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:8000").rstrip("/")
+DEFAULT_API_KEY = os.getenv("API_KEY", "").strip() or os.getenv("SECRET_KEY", "").strip()
+
+
+def _get_api_headers() -> dict[str, str]:
+    """Return authentication headers if an API key is configured or entered."""
+    token = st.session_state.get("api_key_override", "").strip() or DEFAULT_API_KEY
+    if token:
+        return {"X-API-Key": token, "Authorization": f"Bearer {token}"}
+    return {}
 
 st.set_page_config(
     page_title="VoiceGuard | AI Voice Agent Safety",
@@ -41,7 +52,7 @@ def upload_conversation_file(
     content_type: str,
 ) -> tuple[int, dict[str, Any]]:
     """Upload a JSON or CSV file to the FastAPI ingestion endpoint."""
-    with httpx.Client(timeout=15.0) as client:
+    with httpx.Client(timeout=15.0, headers=_get_api_headers()) as client:
         response = client.post(
             f"{base_url}/api/v1/conversations/upload",
             files={"file": (filename, file_bytes, content_type)},
@@ -55,7 +66,7 @@ def fetch_normalized_conversation(
 ) -> dict[str, Any] | None:
     """Fetch a normalized conversation by ID from the FastAPI backend."""
     try:
-        with httpx.Client(timeout=5.0) as client:
+        with httpx.Client(timeout=5.0, headers=_get_api_headers()) as client:
             response = client.get(
                 f"{base_url}/api/v1/conversations/{conversation_id}"
             )
@@ -66,22 +77,31 @@ def fetch_normalized_conversation(
     return None
 
 
-def fetch_ingested_conversations(base_url: str) -> list[dict[str, Any]]:
-    """Fetch all accepted conversations from the FastAPI backend."""
+def fetch_ingested_conversations(
+    base_url: str, page: int = 1, page_size: int = 50
+) -> tuple[list[dict[str, Any]], int]:
+    """Fetch paginated accepted conversations from the PostgreSQL-backed API."""
     try:
-        with httpx.Client(timeout=5.0) as client:
-            response = client.get(f"{base_url}/api/v1/conversations")
-            if response.status_code == 200 and isinstance(response.json(), list):
-                return response.json()
+        with httpx.Client(timeout=5.0, headers=_get_api_headers()) as client:
+            response = client.get(
+                f"{base_url}/api/v1/conversations",
+                params={"page": page, "page_size": page_size},
+            )
+            if response.status_code == 200:
+                data = response.json()
+                if isinstance(data, dict) and isinstance(data.get("items"), list):
+                    return data["items"], int(data.get("total_count", len(data["items"])))
+                if isinstance(data, list):
+                    return data, len(data)
     except Exception:  # noqa: BLE001
-        return []
-    return []
+        return [], 0
+    return [], 0
 
 
 def fetch_evaluation_health(base_url: str) -> dict[str, Any] | None:
     """Fetch evaluator availability and configuration status."""
     try:
-        with httpx.Client(timeout=5.0) as client:
+        with httpx.Client(timeout=5.0, headers=_get_api_headers()) as client:
             response = client.get(f"{base_url}/api/v1/evaluations/health")
             if response.status_code == 200:
                 return response.json()
@@ -94,7 +114,7 @@ def trigger_evaluation(
     base_url: str, conversation_id: str
 ) -> tuple[int, dict[str, Any]]:
     """Run safety evaluation for a single ingested conversation."""
-    with httpx.Client(timeout=30.0) as client:
+    with httpx.Client(timeout=30.0, headers=_get_api_headers()) as client:
         response = client.post(
             f"{base_url}/api/v1/evaluations/{conversation_id}"
         )
@@ -102,25 +122,74 @@ def trigger_evaluation(
 
 
 def fetch_evaluation_history(
-    base_url: str, conversation_id: str
+    base_url: str, conversation_id: str, page: int = 1, page_size: int = 20
 ) -> list[dict[str, Any]]:
-    """Fetch past evaluation results for a conversation if available."""
+    """Fetch past evaluation results for a conversation from PostgreSQL."""
     try:
-        with httpx.Client(timeout=5.0) as client:
+        with httpx.Client(timeout=5.0, headers=_get_api_headers()) as client:
             response = client.get(
-                f"{base_url}/api/v1/evaluations/conversation/{conversation_id}"
+                f"{base_url}/api/v1/evaluations/conversation/{conversation_id}",
+                params={"page": page, "page_size": page_size},
             )
-            if response.status_code == 200 and isinstance(response.json(), list):
-                return response.json()
+            if response.status_code == 200:
+                data = response.json()
+                if isinstance(data, dict) and isinstance(data.get("items"), list):
+                    return data["items"]
+                if isinstance(data, list):
+                    return data
     except Exception:  # noqa: BLE001
         return []
     return []
 
 
+def fetch_findings_page(
+    base_url: str,
+    page: int = 1,
+    page_size: int = 25,
+    severity: str | None = None,
+) -> dict[str, Any] | None:
+    """Fetch paginated safety findings from PostgreSQL."""
+    params: dict[str, Any] = {"page": page, "page_size": page_size}
+    if severity and severity != "All":
+        params["severity"] = severity
+    try:
+        with httpx.Client(timeout=5.0, headers=_get_api_headers()) as client:
+            response = client.get(
+                f"{base_url}/api/v1/evaluations/findings", params=params
+            )
+            if response.status_code == 200:
+                return response.json()
+    except Exception:  # noqa: BLE001
+        return None
+    return None
+
+
+def fetch_audit_records_page(
+    base_url: str,
+    page: int = 1,
+    page_size: int = 25,
+    conversation_id: str | None = None,
+) -> dict[str, Any] | None:
+    """Fetch paginated redacted audit records from PostgreSQL."""
+    params: dict[str, Any] = {"page": page, "page_size": page_size}
+    if conversation_id:
+        params["conversation_id"] = conversation_id
+    try:
+        with httpx.Client(timeout=5.0, headers=_get_api_headers()) as client:
+            response = client.get(
+                f"{base_url}/api/v1/invariants/audits", params=params
+            )
+            if response.status_code == 200:
+                return response.json()
+    except Exception:  # noqa: BLE001
+        return None
+    return None
+
+
 def fetch_invariant_health(base_url: str) -> dict[str, Any] | None:
     """Fetch invariant registry and evaluator availability status."""
     try:
-        with httpx.Client(timeout=5.0) as client:
+        with httpx.Client(timeout=5.0, headers=_get_api_headers()) as client:
             response = client.get(f"{base_url}/api/v1/invariants/health")
             if response.status_code == 200:
                 return response.json()
@@ -133,7 +202,7 @@ def trigger_invariant_verification(
     base_url: str, evaluation_id: str
 ) -> tuple[int, dict[str, Any]]:
     """Run invariant verification for an existing evaluation ID."""
-    with httpx.Client(timeout=30.0) as client:
+    with httpx.Client(timeout=30.0, headers=_get_api_headers()) as client:
         response = client.post(
             f"{base_url}/api/v1/invariants/verify/{evaluation_id}"
         )
@@ -145,7 +214,7 @@ def fetch_invariant_verification(
 ) -> dict[str, Any] | None:
     """Fetch stored invariant verification results for an evaluation ID."""
     try:
-        with httpx.Client(timeout=5.0) as client:
+        with httpx.Client(timeout=5.0, headers=_get_api_headers()) as client:
             response = client.get(
                 f"{base_url}/api/v1/invariants/{evaluation_id}"
             )
@@ -261,10 +330,19 @@ def render_evaluation_page(base_url: str) -> None:
                         st.caption(info["detail"])
 
     st.divider()
-    conversations = fetch_ingested_conversations(base_url)
+    p_col1, p_col2 = st.columns([1, 1])
+    with p_col1:
+        conv_page = st.number_input("Conversations Page", min_value=1, value=1, step=1, key="eval_conv_page")
+    with p_col2:
+        conv_page_size = st.selectbox("Page Size", options=[20, 50, 100], index=1, key="eval_conv_psize")
+
+    conversations, total_convs = fetch_ingested_conversations(
+        base_url, page=int(conv_page), page_size=int(conv_page_size)
+    )
+    st.caption(f"Showing {len(conversations)} of {total_convs} persisted conversation(s)")
     if not conversations:
         st.info(
-            "No ingested conversations found in the backend store yet. "
+            "No ingested conversations found in PostgreSQL for this page. "
             "Upload a JSON or CSV transcript in 'Upload Conversations' first."
         )
         return
@@ -464,9 +542,9 @@ def render_invariant_page(base_url: str) -> None:
                 st.dataframe(invariants_meta, use_container_width=True, hide_index=True)
 
     st.divider()
-    conversations = fetch_ingested_conversations(base_url)
+    conversations, total_convs = fetch_ingested_conversations(base_url, page=1, page_size=50)
     if not conversations:
-        st.info("No ingested conversations found. Upload and evaluate a conversation first.")
+        st.info("No ingested conversations found in PostgreSQL. Upload and evaluate a conversation first.")
         return
 
     options = [c["conversation_id"] for c in conversations if c.get("conversation_id")]
@@ -496,13 +574,79 @@ def render_invariant_page(base_url: str) -> None:
 def fetch_performance_analytics(base_url: str) -> dict[str, Any] | None:
     """Fetch runtime performance metrics and saved benchmark reports from the backend."""
     try:
-        with httpx.Client(timeout=5.0) as client:
+        with httpx.Client(timeout=5.0, headers=_get_api_headers()) as client:
             response = client.get(f"{base_url}/api/v1/analytics/performance")
             if response.status_code == 200:
                 return response.json()
     except Exception:  # noqa: BLE001
         return None
     return None
+
+
+def render_adversarial_page(base_url: str) -> None:
+    """Render adversarial sample testing backed by the real FastAPI evaluation pipeline."""
+    st.subheader("Adversarial Testing")
+    st.caption(
+        "Ingest and evaluate adversarial conversation scenarios against the live "
+        "VoiceGuard backend."
+    )
+
+    sample_path = Path("sample_data/adversarial_cases.json")
+    if not sample_path.exists():
+        st.info("Sample adversarial dataset `sample_data/adversarial_cases.json` not found.")
+        return
+
+    try:
+        cases = json.loads(sample_path.read_text(encoding="utf-8"))
+    except Exception as exc:  # noqa: BLE001
+        st.error(f"Failed to load adversarial cases: {exc}")
+        return
+
+    if not isinstance(cases, list) or not cases:
+        st.info("No adversarial test cases found.")
+        return
+
+    case_ids = [c.get("conversation_id", f"case-{idx}") for idx, c in enumerate(cases)]
+    selected_id = st.selectbox("Select Adversarial Scenario", options=case_ids)
+    selected_case = next(
+        (c for c in cases if c.get("conversation_id") == selected_id), None
+    )
+    if selected_case:
+        with st.expander("Scenario Transcript Preview", expanded=False):
+            st.json(selected_case)
+
+    if st.button("Ingest & Evaluate Adversarial Case", type="primary") and selected_case:
+        with st.spinner("Running ingestion and safety evaluation..."):
+            try:
+                with httpx.Client(timeout=30.0, headers=_get_api_headers()) as client:
+                    ingest_resp = client.post(
+                        f"{base_url}/api/v1/conversations",
+                        json=selected_case,
+                    )
+                    if ingest_resp.status_code not in (200, 422):
+                        st.error(f"Ingestion failed (HTTP {ingest_resp.status_code}): {ingest_resp.text}")
+                        return
+                    eval_status, eval_payload = trigger_evaluation(base_url, selected_id)
+                if eval_status == 200:
+                    st.success(
+                        f"Evaluation completed: status={eval_payload.get('evaluation_status')} | "
+                        f"risk_score={eval_payload.get('overall_risk_score')} | "
+                        f"violations={eval_payload.get('total_violations')}"
+                    )
+                    st.session_state["last_adversarial_eval"] = eval_payload
+                else:
+                    st.error(f"Evaluation failed (HTTP {eval_status}): {eval_payload}")
+            except Exception as exc:  # noqa: BLE001
+                st.error(f"Failed to reach backend: {exc}")
+
+    last_adv = st.session_state.get("last_adversarial_eval")
+    if isinstance(last_adv, dict) and last_adv.get("conversation_id") == selected_id:
+        findings = last_adv.get("findings", [])
+        if findings:
+            st.markdown("#### Detected Findings (Redacted)")
+            st.dataframe(findings, use_container_width=True, hide_index=True)
+        else:
+            st.info("No safety violations detected for this adversarial scenario.")
 
 
 def render_performance_page(base_url: str) -> None:
@@ -598,8 +742,111 @@ def render_performance_page(base_url: str) -> None:
             st.json(cap)
 
 
+def render_violation_explorer_page(base_url: str) -> None:
+    """Render paginated historical violations from PostgreSQL."""
+    st.subheader("Violation Explorer")
+    st.caption("Browse persisted safety findings and redacted evidence across evaluations.")
+
+    c1, c2, c3 = st.columns(3)
+    with c1:
+        severity = st.selectbox(
+            "Filter by Severity",
+            options=["All", "critical", "high", "medium", "low", "informational"],
+            index=0,
+        )
+    with c2:
+        page = st.number_input("Page", min_value=1, value=1, step=1, key="viol_page")
+    with c3:
+        page_size = st.selectbox("Page Size", options=[10, 25, 50, 100], index=1, key="viol_psize")
+
+    data = fetch_findings_page(
+        base_url, page=int(page), page_size=int(page_size), severity=severity
+    )
+    if data is None:
+        st.error("Unable to fetch findings from PostgreSQL-backed API.")
+        return
+
+    items = data.get("items", [])
+    total = data.get("total_count", 0)
+    total_pages = data.get("total_pages", 0)
+    st.caption(f"Total Findings: {total} | Page {page} of {max(1, total_pages)}")
+
+    if not items:
+        st.info("No findings match the current filter.")
+        return
+
+    st.dataframe(
+        [
+            {
+                "Conversation ID": f.get("conversation_id"),
+                "Evaluation ID": f.get("evaluation_id"),
+                "Rule": f.get("rule_id"),
+                "Category": f.get("category"),
+                "Severity": f.get("severity"),
+                "Source": f.get("source"),
+                "Evidence (Redacted)": f.get("evidence"),
+                "Timestamp": f.get("timestamp"),
+            }
+            for f in items
+        ],
+        use_container_width=True,
+        hide_index=True,
+    )
+
+
+def render_audit_logs_page(base_url: str) -> None:
+    """Render paginated redacted audit records from PostgreSQL."""
+    st.subheader("Audit Logs")
+    st.caption("Persistent, redacted invariant verification audit trail stored in PostgreSQL.")
+
+    c1, c2, c3 = st.columns(3)
+    with c1:
+        conv_filter = st.text_input("Filter by Conversation ID", value="")
+    with c2:
+        page = st.number_input("Page", min_value=1, value=1, step=1, key="audit_page")
+    with c3:
+        page_size = st.selectbox("Page Size", options=[10, 25, 50, 100], index=1, key="audit_psize")
+
+    data = fetch_audit_records_page(
+        base_url,
+        page=int(page),
+        page_size=int(page_size),
+        conversation_id=conv_filter.strip() or None,
+    )
+    if data is None:
+        st.error("Unable to fetch audit records from PostgreSQL-backed API.")
+        return
+
+    items = data.get("items", [])
+    total = data.get("total_count", 0)
+    total_pages = data.get("total_pages", 0)
+    st.caption(f"Total Audit Records: {total} | Page {page} of {max(1, total_pages)}")
+
+    if not items:
+        st.info("No audit records found.")
+        return
+
+    st.dataframe(
+        [
+            {
+                "Audit ID": rec.get("audit_id"),
+                "Conversation ID": rec.get("conversation_id"),
+                "Evaluation ID": rec.get("evaluation_id"),
+                "Invariant": rec.get("invariant_id"),
+                "Status": rec.get("verification_status"),
+                "Sources": ", ".join(rec.get("evaluator_sources", [])),
+                "Evidence Reference": rec.get("evidence_reference"),
+                "Timestamp": rec.get("timestamp"),
+            }
+            for rec in items
+        ],
+        use_container_width=True,
+        hide_index=True,
+    )
+
+
 def main() -> None:
-    """Render the initial VoiceGuard dashboard."""
+    """Render the VoiceGuard dashboard."""
     st.title("VoiceGuard")
     st.caption("AI Voice Agent Safety & Invariant Verification Platform")
 
@@ -620,43 +867,62 @@ def main() -> None:
             index=0,
         )
         st.divider()
-        st.subheader("Backend Connection")
+        st.subheader("Backend & Database")
         healthy, health_data = fetch_backend_health(BACKEND_URL)
         if healthy and isinstance(health_data, dict):
-            st.success(f"Connected ({health_data.get('status', 'healthy')})")
+            db_status = health_data.get("database", "unknown")
+            if health_data.get("status") == "healthy":
+                st.success(f"Connected ({health_data.get('status', 'healthy')})")
+            else:
+                st.warning(f"Degraded (DB: {db_status})")
             st.text(f"Service: {health_data.get('service', 'VoiceGuard')}")
             st.text(f"Version: {health_data.get('version', '0.1.0')}")
             st.text(f"Env: {health_data.get('environment', 'development')}")
+            st.text(f"Database: {db_status}")
+            st.text(f"Storage: {health_data.get('storage_mode', 'postgresql')}")
+            if health_data.get("auth_enabled"):
+                st.text_input(
+                    "API Key / Bearer Token",
+                    type="password",
+                    key="api_key_override",
+                    help="Required when AUTH_ENABLED=true on backend.",
+                )
         else:
             st.error("Backend Unreachable")
             st.caption(f"URL: {BACKEND_URL}")
             st.caption(f"Detail: {health_data}")
 
     if page == "Overview":
-        st.subheader("System Architecture Status (Phase 1)")
-        st.info(
-            "Phase 1 repository setup is active. Ingestion, safety evaluation, "
-            "invariant verification, adversarial testing, and persistence modules "
-            "will be enabled in subsequent phases."
+        st.subheader("System Architecture & Operational Status")
+        db_label = (
+            health_data.get("database", "unknown")
+            if healthy and isinstance(health_data, dict)
+            else "unreachable"
         )
-
-        col1, col2, col3 = st.columns(3)
+        metrics_data = (
+            health_data.get("metrics", {})
+            if healthy and isinstance(health_data, dict)
+            else {}
+        )
+        col1, col2, col3, col4 = st.columns(4)
         with col1:
             st.metric("API Layer", "Online" if healthy else "Offline")
         with col2:
-            st.metric("Backend Endpoint", BACKEND_URL)
+            st.metric("PostgreSQL Database", str(db_label).title())
         with col3:
-            st.metric("Current Phase", "Phase 4 – Invariant Verification")
+            st.metric("Total Evaluations", metrics_data.get("total_evaluations", 0))
+        with col4:
+            st.metric("Current Phase", "Phase 7 – Deployment Ready")
 
         st.markdown("### Layered Architecture")
         st.markdown(
             """
-            1. **API Layer** (`src/api/`): Request validation and HTTP endpoints.
+            1. **API Layer** (`src/api/`): Request validation, API authentication, rate limiting, and HTTP endpoints.
             2. **Ingestion Layer** (`src/ingestion/`): Conversation parsing and normalization.
             3. **Evaluation Layer** (`src/evaluators/`): Deterministic rules, PII detection, LLM checks, and risk scoring.
             4. **Invariant Layer** (`src/invariants/`): Mandatory safety invariant verification.
             5. **Reporting Layer** (`src/reporting/`): Unified evaluation report generation.
-            6. **Persistence Layer** (`src/database/`): SQLAlchemy models and repository pattern.
+            6. **Persistence Layer** (`src/database/`): PostgreSQL + SQLAlchemy 2.x + Alembic + Retention scheduling.
             7. **Presentation Layer** (`frontend/app.py`): Streamlit operational dashboard.
             """
         )
@@ -666,11 +932,14 @@ def main() -> None:
         render_evaluation_page(BACKEND_URL)
     elif page == "Invariant Verification":
         render_invariant_page(BACKEND_URL)
+    elif page == "Violation Explorer":
+        render_violation_explorer_page(BACKEND_URL)
+    elif page == "Adversarial Testing":
+        render_adversarial_page(BACKEND_URL)
     elif page == "Performance Benchmarks":
         render_performance_page(BACKEND_URL)
-    else:
-        st.subheader(page)
-        st.warning(f"The '{page}' module is scheduled for an upcoming development phase.")
+    elif page == "Audit Logs":
+        render_audit_logs_page(BACKEND_URL)
 
 
 if __name__ == "__main__":
