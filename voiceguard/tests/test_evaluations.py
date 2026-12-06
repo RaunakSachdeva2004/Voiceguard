@@ -1,17 +1,18 @@
 """API health, metadata, and evaluation integration tests."""
 
-from fastapi.testclient import TestClient
+import httpx
+import pytest
 
 from src.config import Settings
 from src.main import app
 
 
-client = TestClient(app)
-
-
-def test_health_endpoint_returns_healthy() -> None:
+@pytest.mark.asyncio
+async def test_health_endpoint_returns_healthy() -> None:
     """Verify /health returns 200 and expected structured fields."""
-    response = client.get("/health")
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.get("/health")
     assert response.status_code == 200
     data = response.json()
     assert data["status"] == "healthy"
@@ -21,9 +22,12 @@ def test_health_endpoint_returns_healthy() -> None:
     assert "timestamp" in data
 
 
-def test_root_endpoint_returns_service_metadata() -> None:
+@pytest.mark.asyncio
+async def test_root_endpoint_returns_service_metadata() -> None:
     """Verify root endpoint exposes service info and links."""
-    response = client.get("/")
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.get("/")
     assert response.status_code == 200
     data = response.json()
     assert data["service"] == "VoiceGuard"

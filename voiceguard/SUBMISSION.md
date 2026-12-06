@@ -1,8 +1,8 @@
 # Submission Header: Problem 4 – AI Voice Agent Safety & Invariant Verification
 
-**Candidate Name:** [Candidate Name]  
-**Institution & Roll Identifier:** [College Name | Roll Number]  
-**GitHub Repository Link:** [Repository URL]  
+**Candidate Name:** Raunak Sachdeva 
+**Institution & Roll Identifier:** Vit Bhopal | 23BAI11296  
+**GitHub Repository Link:** https://github.com/RaunakSachdeva2004
 **Target Commit Hash:** [Exact 7-to-40 character SHA]  
 
 ---
