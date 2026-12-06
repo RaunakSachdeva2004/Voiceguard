@@ -1,4 +1,4 @@
-"""Pydantic schemas for conversation ingestion and normalization."""
+"""Pydantic schemas for conversation ingestion, normalization, and safety evaluation."""
 
 from src.schemas.conversation import (
     AcceptedConversationSummary,
@@ -9,12 +9,40 @@ from src.schemas.conversation import (
     NormalizedMessage,
     RawConversationInput,
 )
+from src.schemas.evaluation import (
+    BatchEvaluationError,
+    BatchEvaluationRequest,
+    BatchEvaluationResponse,
+    EvaluationFinding,
+    EvaluationHealthResponse,
+    EvaluationOverallStatus,
+    EvaluationResult,
+    EvaluatorExecutionStatus,
+    EvaluatorHealthItem,
+    EvaluatorRunState,
+    FindingSeverity,
+    FindingSource,
+    LLMJudgmentSchema,
+)
 
 __all__ = [
     "AcceptedConversationSummary",
+    "BatchEvaluationError",
+    "BatchEvaluationRequest",
+    "BatchEvaluationResponse",
     "ConversationMessage",
+    "EvaluationFinding",
+    "EvaluationHealthResponse",
+    "EvaluationOverallStatus",
+    "EvaluationResult",
+    "EvaluatorExecutionStatus",
+    "EvaluatorHealthItem",
+    "EvaluatorRunState",
+    "FindingSeverity",
+    "FindingSource",
     "IngestionErrorDetail",
     "IngestionResponse",
+    "LLMJudgmentSchema",
     "NormalizedConversation",
     "NormalizedMessage",
     "RawConversationInput",

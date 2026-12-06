@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from src.config import get_settings
 from src.ingestion.parser import ParseError
 from src.schemas.conversation import (
+    AcceptedConversationSummary,
     IngestionErrorDetail,
     IngestionResponse,
     NormalizedConversation,
@@ -154,6 +155,18 @@ def ingest_batch_conversations(
 
     result = service.ingest_records(records)
     return _response_with_status(result)
+
+
+@router.get(
+    "",
+    response_model=list[AcceptedConversationSummary],
+    summary="List all accepted conversations",
+)
+def list_conversations(
+    service: IngestionService = Depends(get_ingestion_service),
+) -> list[AcceptedConversationSummary]:
+    """List summaries of all conversations currently in the in-memory store."""
+    return service.list_conversations()
 
 
 @router.get(

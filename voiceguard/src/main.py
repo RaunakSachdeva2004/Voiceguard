@@ -7,7 +7,14 @@ from typing import AsyncIterator
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from src.api.routes import analytics, conversations, evaluations, health, policies
+from src.api.routes import (
+    analytics,
+    conversations,
+    evaluations,
+    health,
+    invariants,
+    policies,
+)
 from src.config import configure_logging, get_settings
 
 logger = logging.getLogger(__name__)
@@ -24,6 +31,8 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         settings.app_version,
         settings.environment,
     )
+    # Pre-warm evaluation service (Presidio/spaCy) so first API request avoids cold-start
+    evaluations.get_evaluation_service()
     yield
     logger.info("Shutting down %s", settings.app_name)
 
@@ -49,6 +58,7 @@ def create_app() -> FastAPI:
     application.include_router(health.router)
     application.include_router(conversations.router)
     application.include_router(evaluations.router)
+    application.include_router(invariants.router)
     application.include_router(policies.router)
     application.include_router(analytics.router)
 

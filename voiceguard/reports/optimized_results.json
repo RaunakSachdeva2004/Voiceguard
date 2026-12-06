@@ -1,0 +1,174 @@
+{
+  "timestamp_utc": "2026-12-06T06:51:08.622483+00:00",
+  "dataset": {
+    "num_conversations": 100,
+    "total_messages": 280,
+    "json_payload_bytes": 42960,
+    "csv_payload_bytes": 39187,
+    "parsed_csv_records": 100,
+    "total_violations_detected": 100
+  },
+  "initialization": {
+    "rule_engine_init_ms": 0.02,
+    "pii_detector_init_ms": 20317.521
+  },
+  "parsing_and_ingestion": {
+    "json_parsing_total_ms": 0.42,
+    "csv_parsing_total_ms": 1.048,
+    "ingestion_total_ms": 1.712,
+    "ingestion_per_conv_ms": 0.017
+  },
+  "components": {
+    "rule_engine": {
+      "count": 100,
+      "avg_ms": 0.272,
+      "min_ms": 0.144,
+      "p50_ms": 0.24,
+      "p95_ms": 0.461,
+      "p99_ms": 0.469,
+      "max_ms": 0.47
+    },
+    "pii_detector": {
+      "count": 100,
+      "avg_ms": 17.553,
+      "min_ms": 9.003,
+      "p50_ms": 13.503,
+      "p95_ms": 28.342,
+      "p99_ms": 41.984,
+      "max_ms": 57.866
+    },
+    "aggregation": {
+      "count": 100,
+      "avg_ms": 0.053,
+      "min_ms": 0.008,
+      "p50_ms": 0.058,
+      "p95_ms": 0.089,
+      "p99_ms": 0.107,
+      "max_ms": 0.149
+    },
+    "invariant_verification": {
+      "count": 100,
+      "avg_ms": 17.43,
+      "min_ms": 10.023,
+      "p50_ms": 14.006,
+      "p95_ms": 28.218,
+      "p99_ms": 29.052,
+      "max_ms": 29.531
+    }
+  },
+  "end_to_end": {
+    "latency": {
+      "count": 100,
+      "avg_ms": 63.357,
+      "min_ms": 37.687,
+      "p50_ms": 46.64,
+      "p95_ms": 97.669,
+      "p99_ms": 102.846,
+      "max_ms": 354.055
+    },
+    "total_execution_time_s": 6.3361,
+    "throughput_conv_per_sec": 15.782
+  },
+  "batch_evaluation": {
+    "status": "completed",
+    "evaluated": 100,
+    "failed": 0,
+    "total_execution_time_s": 2.7765,
+    "throughput_conv_per_sec": 36.017
+  },
+  "resources": {
+    "rss_before_mb": 710.9,
+    "rss_after_mb": 713.71,
+    "rss_delta_mb": 2.81,
+    "peak_traced_memory_mb": 3.52,
+    "cpu_time_s": 6.3438,
+    "cpu_utilization_pct": 100.12,
+    "logical_cpus": 12
+  },
+  "profiling_top_functions": [
+    {
+      "function": "_deepcopy_list",
+      "file": "copy.py:192",
+      "calls": 112,
+      "tottime_s": 0.0001,
+      "cumtime_s": 0.0044
+    },
+    {
+      "function": "compile",
+      "file": "__init__.py:287",
+      "calls": 1688,
+      "tottime_s": 0.0004,
+      "cumtime_s": 0.0017
+    },
+    {
+      "function": "_compile",
+      "file": "__init__.py:330",
+      "calls": 1688,
+      "tottime_s": 0.001,
+      "cumtime_s": 0.0013
+    },
+    {
+      "function": "__init__",
+      "file": "__init__.py:1124",
+      "calls": 112,
+      "tottime_s": 0.0001,
+      "cumtime_s": 0.0008
+    },
+    {
+      "function": "update",
+      "file": "<frozen _collections_abc>:979",
+      "calls": 112,
+      "tottime_s": 0.0002,
+      "cumtime_s": 0.0007
+    },
+    {
+      "function": "__instancecheck__",
+      "file": "<frozen abc>:117",
+      "calls": 112,
+      "tottime_s": 0.0001,
+      "cumtime_s": 0.0003
+    },
+    {
+      "function": "split",
+      "file": "<frozen ntpath>:222",
+      "calls": 8,
+      "tottime_s": 0.0,
+      "cumtime_s": 0.0001
+    },
+    {
+      "function": "basename",
+      "file": "<frozen ntpath>:254",
+      "calls": 8,
+      "tottime_s": 0.0,
+      "cumtime_s": 0.0001
+    },
+    {
+      "function": "__members__",
+      "file": "enum.py:803",
+      "calls": 112,
+      "tottime_s": 0.0001,
+      "cumtime_s": 0.0001
+    },
+    {
+      "function": "normcase",
+      "file": "<frozen ntpath>:50",
+      "calls": 24,
+      "tottime_s": 0.0,
+      "cumtime_s": 0.0001
+    },
+    {
+      "function": "__newobj__",
+      "file": "copyreg.py:98",
+      "calls": 80,
+      "tottime_s": 0.0001,
+      "cumtime_s": 0.0001
+    },
+    {
+      "function": "_splitext",
+      "file": "<frozen genericpath>:157",
+      "calls": 8,
+      "tottime_s": 0.0,
+      "cumtime_s": 0.0
+    }
+  ]
+}

@@ -1,10 +1,6 @@
-"""Reproducible performance benchmarking script (implemented in Phase 7)."""
+"""Reproducible performance benchmarking script for VoiceGuard."""
 
-
-def main() -> None:
-    """Entry point for VoiceGuard performance benchmarks."""
-    print("Benchmarking suite will be implemented in Phase 7.")
-
+from src.benchmarking.benchmark import main
 
 if __name__ == "__main__":
     main()

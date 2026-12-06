@@ -26,6 +26,10 @@ class Settings(BaseSettings):
     max_messages_per_conversation: int = Field(default=500, ge=1, le=5000)
     max_message_length: int = Field(default=10000, ge=100, le=100000)
 
+    # Batch evaluation & concurrency limits
+    evaluation_batch_size: int = Field(default=100, ge=1, le=5000)
+    evaluation_max_workers: int = Field(default=4, ge=1, le=32)
+
     # Optional LLM Evaluator (OpenAI-compatible)
     llm_enabled: bool = Field(default=False)
     llm_api_key: str = Field(default="")

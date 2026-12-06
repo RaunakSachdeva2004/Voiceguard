@@ -114,6 +114,20 @@ class IngestionService:
         """Retrieve a previously accepted conversation from the in-memory store."""
         return self._accepted_store.get(conversation_id.strip())
 
+    def list_conversations(self) -> list[AcceptedConversationSummary]:
+        """List summaries of all accepted conversations in the in-memory store."""
+        return [
+            AcceptedConversationSummary(
+                conversation_id=conv.conversation_id,
+                evaluation_id=conv.evaluation_id,
+                agent_id=conv.agent_id,
+                status=conv.status,
+                message_count=len(conv.messages),
+                timestamp=conv.timestamp,
+            )
+            for conv in self._accepted_store.values()
+        ]
+
 
 def build_parse_error_response(exc: ParseError) -> IngestionResponse:
     """Convert a ParseError into a structured IngestionResponse."""
